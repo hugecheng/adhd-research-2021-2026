@@ -19,7 +19,7 @@ modal.addEventListener('click',e=>{
   const box=modal.getBoundingClientRect();
   if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)modal.close();
 });
-modal.addEventListener('close',()=>content.replaceChildren());
+modal.addEventListener('close',()=>{if(!modal.open)content.replaceChildren()});
 function summary(short){
   abstract.hidden=short;
   brief.hidden=!short;
@@ -32,10 +32,9 @@ $('#print').onclick=()=>window.print();
 $('#menu').onclick=()=>{
   openPanel('报告目录');
   const list=$('.toc').cloneNode(true);
-  const item=document.createElement('a');
-  item.href='#medicines';item.textContent='药物对照表';
-  list.append(item);
+
   content.append(list);
+  addContents(true,true);
 };
 const sizes=['标准','较大','大号'];
 let size=0;
@@ -50,7 +49,7 @@ $('#size').onclick=()=>{
   openPanel('正文字号');
   sizes.forEach((s,i)=>{
     const choice=document.createElement('button');
-    choice.textContent=s+'　ADHD 治疗新进展';
+    choice.textContent=s+'　托莫西汀副作用与青少年剂量';
     choice.className='choice';
     choice.style.fontSize=[1.1,1.27,1.43][i]+'rem';
     choice.setAttribute('aria-pressed',String(i===size));
@@ -63,6 +62,7 @@ all('[data-zoom]').forEach(button=>button.onclick=()=>{
   openPanel(panel.querySelector('h3').textContent,true);
   const copy=panel.querySelector('.tablewrap').cloneNode(true);
   copy.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));
+  if(panel.querySelector('.check'))content.append(panel.querySelector('.check').cloneNode(true));
   content.append(copy);
 });
 const norm=str=>str.toLowerCase().normalize('NFKC').replace(/\s+/g,' ').trim();
@@ -82,6 +82,7 @@ function jump(id){
   const target=document.getElementById(id);
   if(!target)return;
   if(modal.open)modal.close();
+  if(target.closest('details'))target.closest('details').open=true;
   if(abstract.contains(target))summary(false);
   if(id.startsWith('ref-')||id==='references'){filter.value='';filterRefs()}
   if(id.startsWith('ref-')||target.hasAttribute('data-search')){
@@ -97,15 +98,6 @@ document.addEventListener('click',e=>{
   jump(a.hash.slice(1));
 });
 window.addEventListener('hashchange',()=>jump(location.hash.slice(1)||'top'));
-all('[data-range]').forEach(b=>b.onclick=()=>{
-  const [first,last]=b.dataset.range.split(',').map(Number);
-  openPanel('相关资料 ['+first+'–'+last+']');
-  const hint=document.createElement('p');
-  hint.className='hint';hint.textContent='按主题整理，编号沿用原报告。';
-  const list=document.createElement('ol');list.className='refs';
-  refs.slice(first-1,last).forEach(x=>{const li=x.cloneNode(true);li.hidden=false;li.removeAttribute('id');list.append(li)});
-  content.append(hint,list);
-});
 const corpus=all('[data-search]').map(el=>{
   const section=el.closest('section');
   const label=el.closest('.matrix')?.querySelector('h3').textContent||toc[sections.indexOf(section)].textContent.trim();
@@ -122,7 +114,7 @@ function search(){
   function results(){
     const q=input.value.trim().toLowerCase();
     hits.replaceChildren();
-    if(!q){hint.textContent='输入关键词查找正文、两张对照表和 147 条参考资料。';return}
+    if(!q){hint.textContent='搜索正文、表格、图表、调研记录和 67 条参考资料。';return}
     let total=0;
     corpus.forEach(({text,label,id})=>{
       const at=text.toLowerCase().indexOf(q);
@@ -149,8 +141,8 @@ function scrollState(){
   const line=$('header').offsetHeight+80;
   let index=0;
   sections.forEach((s,i)=>{if(s.getBoundingClientRect().top<=line)index=i});
-  const table=matrices.some(m=>{const box=m.getBoundingClientRect();return box.top<=line&&box.bottom>line});
-  const active=table?2:index===0?0:index===sections.length-1?3:1;
+
+  const active=index===0?0:index===2?2:index===5?3:1;
   nav.forEach((a,i)=>a.classList.toggle('here',i===active));
   toc.forEach((a,i)=>{a.classList.toggle('active',i===index);if(index===i)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});
   $('#progress').style.width=Math.min(100,Math.max(0,scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)*100))+'%';
@@ -158,3 +150,12 @@ function scrollState(){
 window.addEventListener('scroll',scrollState,{passive:true});
 window.addEventListener('resize',scrollState);
 scrollState();
+
+// A search on the home page may point inside a collapsed details element.
+if (location.hash) {
+  const item = document.getElementById(location.hash.slice(1));
+  if (item && item.hasAttribute("data-search")) {
+    item.closest("details")?.setAttribute("open", "");
+    window.addEventListener("load", () => jump(item.id), {once:true});
+  }
+}

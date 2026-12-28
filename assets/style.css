@@ -135,3 +135,11 @@ dialog>.bar,#content{padding:14px 16px}.refs span{width:37px}footer{font-size:.8
 @media(max-width:950px){.mobile-source{display:block;color:#5b7376;font-size:.875rem;line-height:1.6}}
 @media(max-width:720px){.brain{max-width:74%;width:min(74%,340px)}}
 @media print{.mobile-source{display:block}}
+
+.brain{mix-blend-mode:normal;mask-image:none}
+.reports-nav{display:flex;gap:1.6rem;align-items:center;padding:13px 0;color:#4a6366;font-size:0.94rem}
+.reports-nav a[aria-current]{font-weight:650;color:var(--teal)}
+.reports-nav a:first-child{border-right:1px solid #c8ddda;padding-right:1.6rem}
+.reports-nav a:hover{text-decoration:underline;text-underline-offset:4px}
+@media(max-width:520px){.reports-nav{gap:.85rem;font-size:.875rem}.reports-nav a:first-child{padding-right:.85rem}}
+@media print{.reports-nav{display:none}}
